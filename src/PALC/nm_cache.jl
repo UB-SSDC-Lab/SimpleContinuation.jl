@@ -11,6 +11,7 @@ struct PALCSolverCache{LP,NNLP,PNLP}
     # Parameters for all newton solvers
     nlp_iters::Int
     nlp_tol::Float64
+    nlp_max_newton_iters::Int # max iters before switching to chord (reusing jacobian)
 
     # PALC maximum resid
     palc_max_resid::Float64
@@ -19,18 +20,19 @@ struct PALCSolverCache{LP,NNLP,PNLP}
         p::ContinuationProblem,
         alg::PALC,
         cache::PALCCache,
-        newton_iter,
+        correction_iters,
         newton_tol,
         newton_max_resid,
+        max_newton_iters
     )
         # Create linear problem cache
         lp = construct_lp_cache(alg, cache)
 
         # Create nonlinear problem caches
-        n_nlp, palc_nlp = construct_nlp_caches(p, alg, cache, newton_iter, newton_tol)
+        n_nlp, palc_nlp = construct_nlp_caches(p, alg, cache, correction_iters, newton_tol)
 
         return new{typeof(lp),typeof(n_nlp),typeof(palc_nlp)}(
-            lp, n_nlp, palc_nlp, newton_iter, newton_tol, newton_max_resid
+            lp, n_nlp, palc_nlp, correction_iters, newton_tol, max_newton_iters, newton_max_resid
         )
     end
 end
@@ -46,7 +48,7 @@ end
 
 # ===== Nonlinear Problem Cache Construction
 function construct_nlp_caches(
-    p::ContinuationProblem, alg::PALC, cache::PALCCache, newton_iter, newton_tol
+    p::ContinuationProblem, alg::PALC, cache::PALCCache, correction_iters, newton_tol
 )
     # Nonlinear problem parameters (define this to avoid needing closures)
     nlp_params = (p.f, cache, alg)
@@ -64,7 +66,7 @@ function construct_nlp_caches(
         alg.nlsolve;
         abstol=newton_tol,
         reltol=newton_tol,
-        maxiters=newton_iter,
+        maxiters=correction_iters,
         termination_condition=alg.termcond,
     )
     palc_nlp = init(
@@ -78,7 +80,7 @@ function construct_nlp_caches(
         alg.nlsolve;
         abstol=newton_tol,
         reltol=newton_tol,
-        maxiters=newton_iter,
+        maxiters=correction_iters,
         termination_condition=alg.termcond,
     )
 
@@ -88,7 +90,7 @@ function construct_nlp_caches(
     p::ContinuationProblem{<:SparseContinuationFunction{F,Ju,J}},
     alg::PALC,
     cache::PALCCache,
-    newton_iter,
+    correction_iters,
     newton_tol,
 ) where {F,Ju,J}
     # Get sparsity prototypes
@@ -112,7 +114,7 @@ function construct_nlp_caches(
         alg.nlsolve;
         abstol=newton_tol,
         reltol=newton_tol,
-        maxiters=newton_iter,
+        maxiters=correction_iters,
         termination_condition=alg.termcond,
     )
     nr, nc = size(J_prototype)
@@ -128,7 +130,7 @@ function construct_nlp_caches(
         alg.nlsolve;
         abstol=newton_tol,
         reltol=newton_tol,
-        maxiters=newton_iter,
+        maxiters=correction_iters,
         termination_condition=alg.termcond,
     )
 
@@ -139,7 +141,7 @@ function construct_nlp_caches(
     p::ContinuationProblem{<:SparseContinuationFunction{F,Ju,J}},
     alg::PALC,
     cache::PALCCache,
-    newton_iter,
+    correction_iters,
     newton_tol,
 ) where {F,Ju<:Nothing,J<:Nothing}
     # Get sparsity prototypes
@@ -161,7 +163,7 @@ function construct_nlp_caches(
         alg.nlsolve;
         abstol=newton_tol,
         reltol=newton_tol,
-        maxiters=newton_iter,
+        maxiters=correction_iters,
         termination_condition=alg.termcond,
     )
     nr, nc = size(J_prototype)
@@ -177,7 +179,7 @@ function construct_nlp_caches(
         alg.nlsolve;
         abstol=newton_tol,
         reltol=newton_tol,
-        maxiters=newton_iter,
+        maxiters=correction_iters,
         termination_condition=alg.termcond,
     )
 
@@ -241,8 +243,11 @@ function solve_palc_nlp!(solvers::PALCSolverCache, uλ0, trace)
     # Solve
     for i in 1:(solvers.nlp_iters)
         # Take newton step
-        step!(solvers.palc_nlp)
-
+        step!(
+            solvers.palc_nlp;
+            recompute_jacobian=(i <= solvers.nlp_max_newton_iters)
+        )
+        
         # Print trace if desired
         print_palc_solve_trace(solvers, trace)
 
