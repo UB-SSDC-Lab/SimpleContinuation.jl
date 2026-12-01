@@ -28,7 +28,7 @@ prob = ContinuationProblem(
         λ0,
         (λ0, 1.0),
 )
-alg = PALC(; predicter=Bordered(), linsolve=SimpleContinuation.NonlinearSolve.MKLLUFactorization())
+alg = PALC(; predicter=Bordered())
 cache_no_reuse = continuation(
     prob,
     alg;
