@@ -8,5 +8,6 @@ using SafeTestsets
         include("test_retcodes.jl")
         include("test_callbacks.jl")
         include("test_example.jl")
+        include("test_jac_reuse.jl")
     end
 end
