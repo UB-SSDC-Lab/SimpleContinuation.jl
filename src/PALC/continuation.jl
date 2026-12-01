@@ -14,9 +14,10 @@ Function to run the continuation loop with PALC.
 - `dsmax::Float64=1.0`: Maximum step size for continuation.
 - `initial_tangent::AbstractInitialTangent=SecantInitialTangent()`: The method to compute the initial tangent vector.
 - `max_cont_steps::Int=1000`: Maximum number of continuation steps to perform.
-- `newton_iter::Int=10`: Maximum number of Newton iterations for the correction step.
+- `correction_iters::Int=10`: Maximum number of Newton iterations for the correction step.
 - `newton_tol::Float64=1e-10`: Tolerance for Newton iterations
 - `newton_max_resid::Float64=1.0`: Maximum residual for Newton iterations.
+- `max_newton_iters::Int=10`: Maximum number of Newton iterations before switching to a chord method (reusing the Jacobian). Set equal to `correction_iters` to disable this feature.
 - `term_callback::Union{Nothing, AbstractContinuationCallback}=nothing`: A callback function to determine when to terminate the continuation process.
 - `analysis_callback::Union{Nothing, AnalysisContinuationCallback}=nothing`: A callback function to perform analysis at each continuation step.
 - `detection_callback::Union{Nothing, AbstractContinuationCallback}=nothing`: A callback function to detect specific events during continuation.
@@ -33,9 +34,10 @@ function continuation(
     dsmax=1.0,
     initial_tangent=SecantInitialTangent(),
     max_cont_steps=1000,
-    newton_iter=10,
+    correction_iters=10,
     newton_tol=1e-10,
     newton_max_resid=1.0,
+    max_newton_iters=10,
     term_callback=nothing,
     analysis_callback=nothing,
     detection_callback=nothing,
@@ -51,7 +53,7 @@ function continuation(
     handled_detection_callback = handle_detection_callback(detection_callback, cache, alg, p)
 
     # Construct numerical method cache
-    solvers = PALCSolverCache(p, alg, cache, newton_iter, newton_tol, newton_max_resid)
+    solvers = PALCSolverCache(p, alg, cache, correction_iters, newton_tol, newton_max_resid, max_newton_iters)
 
     # Initialize continuation
     initialize_palc!(initial_tangent, cache, alg, p, solvers, trace, dsmin, dsmax)
