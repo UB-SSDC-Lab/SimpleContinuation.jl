@@ -1,8 +1,6 @@
 using SimpleContinuation
 using Test
 
-const SC = SimpleContinuation
-
 function test_function_retcodes!(F, x, λ)
     F[1] = (λ + x[1] - x[1]^3 / 3)
 end
