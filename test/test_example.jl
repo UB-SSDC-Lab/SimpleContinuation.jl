@@ -106,7 +106,7 @@ cache2 = continuation(
     dsmax=0.1,
     max_cont_steps=1000,
     term_callback=FoldBifurcationTerminationCallback(; use_det=false),
-    trace=ContinuationSteps() # print steps for coverage
+    #trace=ContinuationSteps() # print steps for coverage
 )
 @test isapprox(dp2[1], cache2.br[end][1])
 @test isapprox(dp2[2], cache2.br[end][2])
@@ -133,5 +133,5 @@ continuation(
     dsmax=1e-2,
     max_cont_steps=1000,
     step_limiter = CorrectionStepLimiter(; frac=1e-6),
-    trace=ContinuationAndNewtonSteps()
+    #trace=ContinuationAndNewtonSteps()
 )
