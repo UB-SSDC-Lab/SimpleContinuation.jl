@@ -48,6 +48,7 @@ u0 = [-2.0]
 
 # ===== Detection Callbacks
 @testset "Detection Callbacks A" begin
+println("ENTER DETECTION CALLBACKS A"); flush(stdout)
 cache = continuation(
     ContinuationProblem(
         ContinuationFunction{Val{true}}(f_min_time, Jz_min_time, J_min_time),
@@ -68,9 +69,11 @@ p1 = [cache.detected_points[1][1][1], cache.detected_points[1][2]]
 p2 = [cache.detected_points[2][1][1], cache.detected_points[2][2]]
 @test isapprox(p1, [-1.0, 2/3])
 @test isapprox(p2, [1.0, -2/3])
+println("EXIT DETECTION CALLBACKS A"); flush(stdout)
 end
 
 @testset "Detection Callbacks B" begin
+println("ENTER DETECTION CALLBACKS B"); flush(stdout)
 cache = continuation(
     ContinuationProblem(
         ContinuationFunction{Val{true}}(f_min_time, Jz_min_time, J_min_time),
@@ -89,9 +92,11 @@ cache = continuation(
 )
 @test length(cache.detected_points)==3
 @test cache.ret==:HitBound # make sure we didn't erroneously stop somewhere else
+println("EXIT DETECTION CALLBACKS B"); flush(stdout)
 end
 
 @testset "Callback Sets A" begin
+println("ENTER CALLBACK SETS A"); flush(stdout)
 cache = continuation(
     ContinuationProblem(
         ContinuationFunction{Val{true}}(f_min_time, Jz_min_time, J_min_time),
@@ -108,7 +113,10 @@ cache = continuation(
     term_callback=set_1,
 )
 @test cache.ret == :Callback1
-
+println("EXIT CALLBACK SETS A"); flush(stdout)
+end
+@testset "Callback Sets B" begin
+println("ENTER CALLBACK SETS B"); flush(stdout)
 cache = continuation(
     ContinuationProblem(
         ContinuationFunction{Val{true}}(f_min_time, Jz_min_time, J_min_time),
@@ -125,7 +133,11 @@ cache = continuation(
     term_callback=set_2,
 )
 @test cache.ret == :Callback2
+println("EXIT CALLBACK SETS B"); flush(stdout)
+end
 
+@testset "Callback Sets C" begin
+println("ENTER CALLBACK SETS C"); flush(stdout)
 # test detection with a callback set
 cache = continuation(
     ContinuationProblem(
@@ -146,5 +158,5 @@ cache = continuation(
 p1 = [cache.detected_points[1][1][1], cache.detected_points[1][2]]
 @test isapprox(p1, [-1.0, 2/3])
 @test cache.ret == :Callback2
-
+println("EXIT CALLBACK SETS C"); flush(stdout)
 end
