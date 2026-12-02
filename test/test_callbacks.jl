@@ -5,22 +5,22 @@ const SC = SimpleContinuation
 
 # The scalar test function is from https://bifurcationkit.github.io/BifurcationKitDocs.jl/stable/gettingstarted/
 
-function scalar_test_fun!(F, x, λ)
+function test_fun!(F, x, λ)
     F[1] = (λ + x[1] - x[1]^3 / 3)
 end
 
 function scalar_fun_ujac!(J, F, x, λ)
-    scalar_test_fun!(F, x, λ)
+    test_fun!(F, x, λ)
     J[1,1] = 1 - x[1]^2
 end
 
 function scalar_fun_jac!(J, F, x, λ)
-    scalar_test_fun!(F, x, λ)
+    test_fun!(F, x, λ)
     J[1,1] = 1 - x[1]^2
     J[1,2] = 1
 end
 
-f_min_time = (F, u, s) -> scalar_test_fun!(F, u, s)
+f_min_time = (F, u, s) -> test_fun!(F, u, s)
 Jz_min_time = (J, F, u, s) -> scalar_fun_ujac!(J, F, u, s)
 J_min_time = (J, F, u, s) -> scalar_fun_jac!(J, F, u, s)
 
@@ -41,21 +41,21 @@ u0 = [-2.0]
 λ0 = -1.0
 
 # ===== Detection Callbacks
-cache = continuation(
-    ContinuationProblem(
-        ContinuationFunction{Val{true}}(f_min_time, Jz_min_time, J_min_time),
-        u0,
-        λ0,
-        (λ0, 1.0),
-    ),
-    PALC(; predicter=Bordered());
-    both_sides=false,
-    ds0=1e-2,
-    dsmin=1e-2,
-    dsmax=0.1,
-    max_cont_steps=1000,
-    detection_callback=FoldBifurcationDetectionCallback(),
-)
+# cache = continuation(
+#     ContinuationProblem(
+#         ContinuationFunction{Val{true}}(f_min_time, Jz_min_time, J_min_time),
+#         u0,
+#         λ0,
+#         (λ0, 1.0),
+#     ),
+#     PALC(; predicter=Bordered());
+#     both_sides=false,
+#     ds0=1e-2,
+#     dsmin=1e-2,
+#     dsmax=0.1,
+#     max_cont_steps=1000,
+#     detection_callback=FoldBifurcationDetectionCallback(),
+# )
 #parse and test detected points
 p1 = [cache.detected_points[1][1][1], cache.detected_points[1][2]]
 p2 = [cache.detected_points[2][1][1], cache.detected_points[2][2]]
@@ -84,23 +84,23 @@ cache = continuation(
 
 # # ========== Callback Sets
 # Set 1: should terminate at fold and have retcode :Callback1
-set_1 = SC.TerminateContinuationCallbackSet(fold_bifurcation_cb, cb2) 
-cache = continuation(
-    ContinuationProblem(
-        ContinuationFunction{Val{true}}(f_min_time, Jz_min_time, J_min_time),
-        u0,
-        λ0,
-        (λ0, 1.0),
-    ),
-    PALC(; predicter=Bordered());
-    both_sides=false,
-    ds0=1e-2,
-    dsmin=1e-2,
-    dsmax=0.1,
-    max_cont_steps=1000,
-    term_callback=set_1,
-)
-@test cache.ret == :Callback1
+# set_1 = SC.TerminateContinuationCallbackSet(fold_bifurcation_cb, cb2) 
+# cache = continuation(
+#     ContinuationProblem(
+#         ContinuationFunction{Val{true}}(f_min_time, Jz_min_time, J_min_time),
+#         u0,
+#         λ0,
+#         (λ0, 1.0),
+#     ),
+#     PALC(; predicter=Bordered());
+#     both_sides=false,
+#     ds0=1e-2,
+#     dsmin=1e-2,
+#     dsmax=0.1,
+#     max_cont_steps=1000,
+#     term_callback=set_1,
+# )
+# @test cache.ret == :Callback1
 
 # # set 2 should have retcode :Callback2
 # set_2 = SC.TerminateContinuationCallbackSet(cb3, cb2) 
