@@ -256,25 +256,36 @@ function initialize_palc!(
     u0 = p.u0
     λ0 = p.λ0
 
-    # Make sure our current iterate is the initial guess provided by user
-    # NOTE: We pass the final argument of false so that this initial point is not
-    # added to the points on the zero-curve
-    set_successful_iterate!(cache, u0, λ0, false)
+    # check for initial guess satisfaction
+    if any(@closure(x->abs(x)>solvers.nlp_tol), solvers.n_nlp.fu)
+        # If it does not satisfy, we need to solve:
+        # Make sure our current iterate is the initial guess provided by user
+        # NOTE: We pass the final argument of false so that this initial point is not
+        # added to the points on the zero-curve
+        set_successful_iterate!(cache, u0, λ0, false)
 
-    # Set natural continuation parameter
-    set_natural_continuation_parameter!(cache, λ0)
+        # Set natural continuation parameter
+        set_natural_continuation_parameter!(cache, λ0)
 
-    # Print trace if desired
-    print_initialization_trace(cache, trace, 1)
+        # Print trace if desired
+        print_initialization_trace(cache, trace, 1)
 
-    # Solve initial problem with user provided guess
-    u_sol, retcode = solve_natural_nlp!(solvers, u0, trace)
+        # Solve initial problem with user provided guess
+        u_sol, retcode = solve_natural_nlp!(solvers, u0, trace)
 
-    # Update current iterate if solve successful, otherwise error
-    if SciMLBase.successful_retcode(retcode)
-        set_successful_iterate!(cache, u_sol, λ0, true)
+        # Update current iterate if solve successful, otherwise error
+        if SciMLBase.successful_retcode(retcode)
+            set_successful_iterate!(cache, u_sol, λ0, true)
+        else
+            error("Initial solve failed with user provided guess!")
+        end
     else
-        error("Initial solve failed with user provided guess!")
+        # If it does satisfy, set the current iterate to the user provided guess
+        set_successful_iterate!(cache, u0, λ0, true)
+
+        # also print trace if desired
+        print_initialization_trace(cache, trace, 3)
+
     end
 
     # Compute the initial tangent
@@ -294,6 +305,9 @@ function print_initialization_trace(
         println("  Solving with provided guess: λ = $(cache.λn)")
     elseif stage == 2
         println("  Computing initial tangent:   λ = $(cache.λn)")
+    elseif stage==3
+        println("Initializing PALC Algorithm:")
+        println("  Provided guess satisfies tolerances: λ = $(cache.λn)")
     end
     return nothing
 end
