@@ -137,9 +137,9 @@ function compute_initial_tangent(
             update_tangent!(cache, δuλ0)        # Update the tangent direction in cache
             cache.δuλ0_initial .= δuλ0          # Save initial tangent
             done = true
-        elseif cache.ds == dsmin # we have tried with the smallest allowable ds and still failed, so error.
+        elseif abs(cache.ds) == dsmin # we have tried with the smallest allowable ds and still failed, so error.
             error(
-                "Solve to compute initial tangent failed! Consider reducing dsmin."
+                "Solve to compute initial tangent failed! Consider reducing dsmin or perturbation size."
             )
         else
             scale_and_clamp_ds!(cache, 0.5, dsmin, dsmax) # we are not yet at ds=dsmin, so scale and re-try
