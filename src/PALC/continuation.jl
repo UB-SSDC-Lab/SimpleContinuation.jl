@@ -24,6 +24,7 @@ Function to run the continuation loop with PALC.
 - `trace::AbstractTraceLevel=Silent()`: An object to handle tracing/logging of the continuation process.
 - `save_verbose::Bool=false`: Whether to save additional information at each step for verbose output.
 - `step_limiter::Union{Nothing, CorrectionStepLimiter}=nothing`: A step limiter to control the size of the correction step.
+- `n_threshold::Int=5`: Threshold for increasing PALC step size on successful corrections. Smaller values correspond to a more conservative step-size controller. Default: 6
 """
 function continuation(
     p::ContinuationProblem,
@@ -43,7 +44,8 @@ function continuation(
     detection_callback=nothing,
     trace=Silent(),
     save_verbose=false,
-    step_limiter=nothing
+    step_limiter=nothing,
+    n_threshold=6,
 )
     # Construct PALC Cache
     cache = PALCCache(p, alg, ds0)
@@ -72,7 +74,8 @@ function continuation(
         handled_detection_callback,
         trace,
         save_verbose,
-        step_limiter
+        step_limiter,
+        n_threshold
     )
     if both_sides
         prepare_continuation_in_reverse_direction!(cache, ds0)
@@ -89,7 +92,8 @@ function continuation(
             handled_detection_callback,
             trace,
             save_verbose,
-            step_limiter
+            step_limiter,
+            n_threshold
         )
     end
 
@@ -109,7 +113,8 @@ function continuation!(
     detection_callback,
     trace,
     save_verbose,
-    step_limiter
+    step_limiter,
+    n_thresh
 )
     # Initialize the callback(s)
     initialize!(term_callback, cache, alg, p)
@@ -127,7 +132,7 @@ function continuation!(
 
         # Perform correction step
         success, terminate_continuation = palc_correction!(
-            cache, alg, p, solvers, dsmin, dsmax, term_callback, analysis_callback, detection_callback, step_limiter, trace
+            cache, alg, p, solvers, dsmin, dsmax, term_callback, analysis_callback, detection_callback, step_limiter, trace, n_thresh
         )
 
         # Save addtl info

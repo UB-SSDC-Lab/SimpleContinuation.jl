@@ -60,6 +60,7 @@ function palc_correction!(
     detection_callback,
     step_limiter,
     trace,
+    n_thresh
 )
     # Get cache variables
     u0 = cache.u0
@@ -199,9 +200,10 @@ function palc_correction!(
         end
     end
 
-    # Update ds is we were successful
-    # Consider only updating is successful in < n number of attempts
-    success && scale_and_clamp_ds!(cache, 1.2, dsmin, dsmax)
+    # Update ds is we were successful, only if <n_thresh newton iters were required
+    if solvers.palc_nlp.nsteps < n_thresh
+        success && scale_and_clamp_ds!(cache, 1.2, dsmin, dsmax)
+    end
 
     # Update the callback if we were successfull
     success && update!(term_callback, cache, alg, p)
@@ -235,6 +237,7 @@ function palc_correction!(
     detection_callback,
     step_limiter,
     trace,
+    n_thresh
 )
     # Get cache variables
     u0 = cache.u0
@@ -372,9 +375,10 @@ function palc_correction!(
         end
     end
 
-    # Update ds is we were successful
-    # Consider only updating is successful in < n number of attempts
-    success && scale_and_clamp_ds!(cache, 1.2, dsmin, dsmax)
+    # Update ds is we were successful, only if <n_thresh newton iters were required
+    if solvers.palc_nlp.nsteps < n_thresh
+        success && scale_and_clamp_ds!(cache, 1.2, dsmin, dsmax)
+    end
 
     # Update the callback if we were successfull
     success && update!(term_callback, cache, alg, p)
