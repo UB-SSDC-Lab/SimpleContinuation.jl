@@ -88,7 +88,7 @@ cache = continuation(
     dsmax=0.1,
     max_cont_steps=1000,
     detection_callback=ContinuationDetectionCallback(f4), # checking for y-axis crossings
-    #trace=ContinuationAndNewtonSteps()
+    trace=ContinuationAndNewtonSteps()
 )
 @test length(cache.detected_points)==3
 @test cache.ret==:HitBound # make sure we didn't erroneously stop somewhere else
