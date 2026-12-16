@@ -331,7 +331,6 @@ function perform_detection_callback!(cache, alg, prob, solvers, callback, uλc, 
     cb_trig = check(callback, uλc, cache, alg, prob)
 
     if cb_trig
-
         rf_succ = palc_target_callback_event!(
                     uλc, cache, alg, prob, solvers, callback, trace
         )
@@ -353,7 +352,7 @@ function perform_detection_callback!(cache, alg, prob, solvers, callback, uλc, 
 
     # reset iterate to original value
     uλc .= callback.uλ
-    cache.uλpred = callback.uλpred
+    cache.uλpred .= callback.uλpred
 
     return det_success
 

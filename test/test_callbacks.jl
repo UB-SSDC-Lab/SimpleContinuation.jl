@@ -84,11 +84,11 @@ cache = continuation(
     PALC(; predicter=Bordered());
     both_sides=false,
     ds0=1e-2,
-    dsmin=1e-4,
-    dsmax=1e-2,
+    dsmin=1e-2,
+    dsmax=.1,
     max_cont_steps=1000,
     detection_callback=ContinuationDetectionCallback(f4), # checking for y-axis crossings
-    trace=ContinuationAndNewtonSteps()
+    #trace=ContinuationAndNewtonSteps()
 )
 @test length(cache.detected_points)==3
 @test cache.ret==:HitBound # make sure we didn't erroneously stop somewhere else

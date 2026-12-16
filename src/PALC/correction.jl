@@ -574,13 +574,17 @@ function palc_target_callback_event!(uλ, cache, alg, prob, solvers, callback, t
     success = false
     while !done
         ds_t = ds_0 - sf_f0*f_0 * (ds_1 - ds_0) / (sf_f1*f_1 - sf_f0*f_0)
+
+        # Check to make sure ds_t lies strictly inside the bracket (i.e., not outside or on a bracket edge)
+        # can cause RF to repeatedly evaluate same point
+        if !(min(ds_0, ds_1) < ds_t < max(ds_0, ds_1)) # returns false if ds_t is not strictly inside
+            # If not strictly inside, use bisection
+            ds_t = ds_0 + (ds_1 - ds_0)/2
+        end
+
         α_t = ds_t / dotδ
         u_t .= cache.u0 .+ α_t .* cache.δu0
         λ_t = cache.λ0 + α_t * cache.δλ0
-
-        # reset scale factors
-        sf_f0 = 1.0
-        sf_f1 = 1.0
 
         cache.ds = ds_t
         cache.uλpred[1:n] .= u_t
@@ -600,29 +604,35 @@ function palc_target_callback_event!(uλ, cache, alg, prob, solvers, callback, t
                 # Update iterate
                 uλ .= uλ_t
             elseif f_0 * f_t < 0 # f_t is on opposite side of f_0
-                
-                # Illinois Modification:
-                # If f_t is on the same side of the root as the previous iteration
-                if sign_ft_prev == sign(f_t)
-                    sf_f0 = 0.5 # Scale f0 so in the next iteration
-                end
-
+                # Replace endpoint 1
                 ds_1 = ds_t
                 u_1 .= view(uλ_t, 1:n)
                 λ_1 = uλ_t[end]
                 f_1 = f_t
-            else
+                
+                # Reset endpoint 1 scaling
+                sf_f1 = 1.0
 
                 # Illinois Modification:
                 # If f_t is on the same side of the root as the previous iteration
                 if sign_ft_prev == sign(f_t)
-                    sf_f1 = 0.5
+                    sf_f0 = 0.5 # Scale f0
                 end
-
+            else
+                # replace endpoint 0
                 ds_0 = ds_t
                 u_0 .= view(uλ_t, 1:n)
                 λ_0 = uλ_t[end]
                 f_0 = f_t
+                
+                # Reset endpoint 0 scaling
+                sf_f0 = 1.0
+
+                # Illinois Modification:
+                # If f_t is on the same side of the root as the previous iteration
+                if sign_ft_prev == sign(f_t)
+                    sf_f1 = 0.5 # scale f1
+                end
             end
             sign_ft_prev = sign(f_t)
         else
