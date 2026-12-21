@@ -45,7 +45,7 @@ export StandardDotProduct
 export ScaledInnerProduct
 export DoubleScaledInnerProduct
 export BifurcationKitInnerProduct
-export SecantInitialTangent, BorderedInitialTangent, UserInitialTangent
+export SecantInitialTangent, BorderedInitialTangent, UserInitialTangent, NullspaceInitialTangent
 export continuation
 
 end

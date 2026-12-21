@@ -97,6 +97,14 @@ struct UserInitialTangent <: AbstractInitialTangent
     end
 end
 
+"""
+    NullspaceInitialTangent <: AbstractInitialTangent
+
+Calculates the initial tangent directly from the nullspace of the rectangular system jacobian.
+"""
+struct NullspaceInitialTangent <: AbstractInitialTangent end
+
+# === Tangent Computation Methods
 function compute_initial_tangent(
     method::SecantInitialTangent,
     cache::PALCCache,
@@ -145,6 +153,41 @@ function compute_initial_tangent(
             scale_and_clamp_ds!(cache, 0.5, dsmin, dsmax) # we are not yet at ds=dsmin, so scale and re-try
         end
     end
+    return nothing
+end
+
+function compute_initial_tangent(
+    method::NullspaceInitialTangent,
+    cache::PALCCache,
+    alg::PALC,
+    prob::ContinuationProblem,
+    solvers,
+    trace::AbstractTraceLevel,
+    dsmin,
+    dsmax
+)
+
+    δuλ0 = cache.δuλ0
+    J = cache.Jfun
+
+    fun = prob.f
+
+    eval_J!(J, cache.Ffun, cache.uλ0, fun)
+    δuλ0 .= nullspace(J)
+    
+    # Select positive tangent, since sign information is carried in cache.ds
+    # i.e., we always have the tangent positive in λ, ds determines direction we actually step
+    α = sign(δuλ0[end])
+    δuλ0 .*= α
+
+    # Save initial tangent
+    cache.δuλ0_initial .= δuλ0
+
+    # Update tangent
+    update_tangent!(cache, δuλ0) 
+
+    # Print trace if desired
+    print_initialization_trace(cache, trace, 2)
     return nothing
 end
 
