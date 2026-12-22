@@ -18,4 +18,7 @@ using SafeTestsets
     @time @safetestset "Callbacks" begin
         include("test_callbacks.jl")
     end
+    @time @safetestset "Initial Tangents" begin
+        include("test_tangent.jl")
+    end
 end
