@@ -101,8 +101,21 @@ end
     NullspaceInitialTangent <: AbstractInitialTangent
 
 Calculates the initial tangent directly from the nullspace of the rectangular system jacobian.
+Note: This approach may fail if startind directly on a:
+    - fold point: The method always selects the positive-λ direction, which may be unpredictable at a fold, due to floating point imprecision. If exactly at a fold, δλ=0, and the calculated null vector is used.
+    - fork (or any point rank deficient by > 1). The method will error. Currently, there is no catch for this case, so the error will be a `DimensionMismatch` that occurs at `δuλ0 .= nullspace(J)`.
 """
-struct NullspaceInitialTangent <: AbstractInitialTangent end
+struct NullspaceInitialTangent <: AbstractInitialTangent 
+
+    @doc """
+        NullspaceInitialTangent()
+
+    Constructor for `NullspaceInitialTangent`. See struct docs for details.
+    """
+    function NullspaceInitialTangent()
+        return new()
+    end
+end
 
 # === Tangent Computation Methods
 function compute_initial_tangent(
@@ -169,15 +182,14 @@ function compute_initial_tangent(
 
     δuλ0 = cache.δuλ0
     J = cache.Jfun
-
     fun = prob.f
 
+    # Evaluate Jacobian and find nullspace
     eval_J!(J, cache.Ffun, cache.uλ0, fun)
     δuλ0 .= nullspace(J)
     
-    # Select positive tangent, since sign information is carried in cache.ds
-    # i.e., we always have the tangent positive in λ, ds determines direction we actually step
-    α = sign(δuλ0[end])
+    # Ensure tangent is in positive-λ direction (sign info for step is carried by cache.ds)
+    α = sign(δuλ0[end]) != 0 ? sign(δuλ0[end]) : 1.0 # if δλ=0.0, use calculated null vector. Otherwise, ensure positive direction in λ
     δuλ0 .*= α
 
     # Save initial tangent

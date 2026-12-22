@@ -22,6 +22,7 @@ J_min_time = (J, F, u, s) -> scalar_fun_jac!(J, F, u, s)
 u0 = [-2.1038034027355]
 λ0 = -1.0
 
+# Testing the nullspace initial tangent
 prob = ContinuationProblem(
         ContinuationFunction{Val{true}}(f_min_time, Jz_min_time, J_min_time),
         u0,
