@@ -59,3 +59,71 @@ cache = continuation(
 )
 # Ensure we end at left bound
 @test cache.br[end][2] == -1.0
+
+# Using the secant-fallback if we can't initialize with nullspace
+function testfun!(F, z, λ)
+    x, y = z
+    F .= [x * (x - λ), y]
+    return nothing
+end
+
+function testfun_ujac!(Ju, F, z, λ)
+    x, y = z
+    testfun!(F, z, λ)
+    Ju .= [
+        2x - λ 0.0; 0.0 1.0
+    ]
+    return nothing
+end
+
+function testfun_jac!(J, F, z, λ)
+    x, y = z
+    testfun!(F, z, λ)
+    J .= [
+        2x - λ  0.0  -x
+        0.0     1.0   0.0
+    ]
+end
+
+f_min_time = (F, u, s) -> testfun!(F, u, s)
+Jz_min_time = (J, F, u, s) -> testfun_ujac!(J, F, u, s)
+J_min_time = (J, F, u, s) -> testfun_jac!(J, F, u, s)
+u0 = [0.,0.]
+λ0 = 0.0
+prob = ContinuationProblem(
+        ContinuationFunction{Val{true}}(f_min_time, Jz_min_time, J_min_time),
+        u0,
+        λ0,
+        (-1.0, 1.0),
+)
+alg = PALC(; predicter=Bordered())
+cache = continuation(
+    prob,
+    alg;
+    both_sides=false,
+    ds0=1e-2,
+    dsmin=1e-2,
+    dsmax=0.1,
+    newton_tol=1e-9,
+    max_cont_steps=1000,
+    initial_tangent = NullspaceInitialTangent(SecantInitialTangent()),
+    trace=ContinuationSteps()
+)
+@test cache.br[end][2]==1.0
+
+# This way should fail (no fallback method)
+try 
+    err_cache = continuation(
+    prob,
+    alg;
+    both_sides=false,
+    ds0=1e-2,
+    dsmin=1e-2,
+    dsmax=0.1,
+    newton_tol=1e-9,
+    max_cont_steps=1000,
+    initial_tangent = NullspaceInitialTangent(),
+    )
+catch e
+    @test isa(e, ErrorException)
+end

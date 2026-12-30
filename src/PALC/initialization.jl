@@ -101,11 +101,18 @@ end
     NullspaceInitialTangent <: AbstractInitialTangent
 
 Calculates the initial tangent directly from the nullspace of the rectangular system jacobian.
+
+# Fields
+- `fallback_to_secant::Bool`: whether or not to fallback to a secant approach in the event of failure
+- `secant_fallback::Union{Nothing, SecantInitialTangent}`: The secant method to use in case of failure
+
 Note: This approach may fail if startind directly on a:
     - fold point: The method always selects the positive-λ direction, which may be unpredictable at a fold, due to floating point imprecision. If exactly at a fold, δλ=0, and the calculated null vector is used.
     - fork (or any point rank deficient by > 1). The method will error. Currently, there is no catch for this case, so the error will be a `DimensionMismatch` that occurs at `δuλ0 .= nullspace(J)`.
 """
 struct NullspaceInitialTangent <: AbstractInitialTangent 
+    fallback_to_secant::Bool # whether or not to try secant method when we can't use this
+    secant_fallback::Union{Nothing, SecantInitialTangent}
 
     @doc """
         NullspaceInitialTangent()
@@ -113,7 +120,16 @@ struct NullspaceInitialTangent <: AbstractInitialTangent
     Constructor for `NullspaceInitialTangent`. See struct docs for details.
     """
     function NullspaceInitialTangent()
-        return new()
+        return new(false, nothing)
+    end
+
+    @doc """
+        NullspaceInitialTangent(secant_method)
+
+    Constructor for `NullspaceInitialTangent` providing a fallback to a secant method in event of failure. See struct docs for details.
+    """
+    function NullspaceInitialTangent(secant_method)
+        return new(true, secant_method)
     end
 end
 
@@ -186,20 +202,30 @@ function compute_initial_tangent(
 
     # Evaluate Jacobian and find nullspace
     eval_J!(J, cache.Ffun, cache.uλ0, fun)
-    δuλ0 .= nullspace(J)
-    
-    # Ensure tangent is in positive-λ direction (sign info for step is carried by cache.ds)
-    α = sign(δuλ0[end]) != 0 ? sign(δuλ0[end]) : 1.0 # if δλ=0.0, use calculated null vector. Otherwise, ensure positive direction in λ
-    δuλ0 .*= α
 
-    # Save initial tangent
-    cache.δuλ0_initial .= δuλ0
+    nullJ = nullspace(J)
 
-    # Update tangent
-    update_tangent!(cache, δuλ0) 
+    if size(nullJ, 2) == 1 # We have a well-defined nullspace, proceed normally
+        δuλ0 .= nullspace(J)
+        
+        # Ensure tangent is in positive-λ direction (sign info for step is carried by cache.ds)
+        α = sign(δuλ0[end]) != 0 ? sign(δuλ0[end]) : 1.0 # if δλ=0.0, use calculated null vector. Otherwise, ensure positive direction in λ
+        δuλ0 .*= α
 
-    # Print trace if desired
-    print_initialization_trace(cache, trace, 2)
+        # Save initial tangent
+        cache.δuλ0_initial .= δuλ0
+
+        # Update tangent
+        update_tangent!(cache, δuλ0) 
+
+        # Print trace if desired
+        print_initialization_trace(cache, trace, 2)
+    elseif method.fallback_to_secant
+        print_initialization_trace(cache, trace, 4)
+        compute_initial_tangent(method.secant_fallback, cache, alg, prob, solvers, trace, dsmin, dsmax)
+    else
+        error("Nullspace direction not unique! Consider a different initialization method")
+    end
     return nothing
 end
 
@@ -363,6 +389,8 @@ function print_initialization_trace(
     elseif stage==3
         println("Initializing PALC Algorithm:")
         println("  Provided guess satisfies tolerances: λ = $(cache.λn)")
+    elseif stage==4
+        println("Initial tangent computation failed. Attempting secant-based tangent initialization.")
     end
     return nothing
 end
